@@ -2,6 +2,11 @@
 
 An adults-only party-games website. **Good friends. Bad decisions. Great stories.**
 
+**Live production:** https://afterdark-blue.vercel.app  
+**Source:** https://github.com/Sanskarmetri/afterdark
+
+Pushes to `main` deploy automatically to production via Vercel; other branches get preview deployments.
+
 AFTERDARK is a premium, fully client-side game night experience with eight original playable games, a self-declared 18+ age gate, local player management, score tracking and a shared local room hub.
 
 > **18+ only.** Entry is a self-declaration, not verified ID. All prompts are voluntary, skippable and designed to respect personal boundaries. No explicit imagery, dangerous dares or forced physical contact.
