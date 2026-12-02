@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
-import { Menu, X, Sparkles } from 'lucide-react'
+import { Menu, X, Sparkles, UserRound } from 'lucide-react'
 import { AnimatePresence, motion } from 'framer-motion'
+import { useProfile } from '../context/ProfileContext'
 
 const links = [
   { to: '/', label: 'Home', end: true },
-  { to: '/games', label: 'All games' },
+  { to: '/after-hours', label: 'After Hours' },
+  { to: '/characters', label: 'Characters' },
+  { to: '/games', label: 'Party games' },
   { to: '/multiplayer', label: 'Game night' },
-  { to: '/how-to-play', label: 'How to play' },
-  { to: '/responsible-play', label: 'Safety' },
+  { to: '/library', label: 'Library' },
 ]
 
 export function Logo({ onClick }: { onClick?: () => void }) {
@@ -31,6 +33,7 @@ export default function Navbar() {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const location = useLocation()
+  const { profile, openProfileDialog } = useProfile()
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -46,14 +49,14 @@ export default function Navbar() {
       <div className={`hairline ${scrolled ? 'opacity-100' : 'opacity-40'}`} />
       <nav className="mx-auto flex h-[74px] max-w-7xl items-center justify-between px-5 sm:px-8">
         <Logo />
-        <div className="hidden items-center gap-1 lg:flex">
+        <div className="hidden items-center gap-0.5 xl:flex">
           {links.map((link) => (
             <NavLink
               key={link.to}
               to={link.to}
               end={link.end}
               className={({ isActive }) =>
-                `rounded-full px-4 py-2 text-sm font-semibold ${
+                `rounded-full px-3 py-2 text-[13px] font-semibold ${
                   isActive ? 'bg-white/10 text-white' : 'text-white/60 hover:bg-white/5 hover:text-white'
                 }`
               }
@@ -62,12 +65,24 @@ export default function Navbar() {
             </NavLink>
           ))}
         </div>
-        <div className="flex items-center gap-3">
-          <Link to="/games" className="btn-primary hidden !px-5 !py-2.5 text-sm sm:inline-flex">
-            <Sparkles className="h-4 w-4" /> Play now
+        <div className="flex items-center gap-2.5">
+          {profile ? (
+            <Link to="/library" className="hidden items-center gap-2 rounded-full border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-bold text-white/70 transition hover:border-neon/40 hover:text-white sm:flex">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-neon to-violet text-[10px] font-bold text-white">
+                {profile.name.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="max-w-[90px] truncate">{profile.name}</span>
+            </Link>
+          ) : (
+            <button onClick={openProfileDialog} className="hidden items-center gap-2 rounded-full border border-white/12 bg-white/5 px-3.5 py-2 text-xs font-bold text-white/70 transition hover:border-neon/40 hover:text-white sm:flex">
+              <UserRound className="h-3.5 w-3.5" /> Sign in
+            </button>
+          )}
+          <Link to="/after-hours" className="btn-primary hidden !px-5 !py-2.5 text-sm lg:inline-flex">
+            <Sparkles className="h-4 w-4" /> Enter After Hours
           </Link>
           <button
-            className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/12 bg-white/5 text-white lg:hidden"
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-white/12 bg-white/5 text-white xl:hidden"
             onClick={() => setOpen((v) => !v)}
             aria-label={open ? 'Close menu' : 'Open menu'}
             aria-expanded={open}
@@ -82,7 +97,7 @@ export default function Navbar() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="overflow-hidden border-t border-white/10 bg-[#0c0816]/98 backdrop-blur-xl lg:hidden"
+            className="overflow-hidden border-t border-white/10 bg-[#0c0816]/98 backdrop-blur-xl xl:hidden"
           >
             <div className="flex flex-col gap-1 px-5 py-5">
               {links.map((link) => (
@@ -97,9 +112,22 @@ export default function Navbar() {
                   {link.label}
                 </NavLink>
               ))}
-              <Link to="/games" className="btn-primary mt-3 justify-center">
-                <Sparkles className="h-4 w-4" /> Play now
-              </Link>
+              <Link to="/how-to-play" className="rounded-xl px-4 py-3 font-semibold text-white/50">How to play</Link>
+              <Link to="/responsible-play" className="rounded-xl px-4 py-3 font-semibold text-white/50">Safety</Link>
+              <div className="mt-3 flex flex-col gap-2">
+                <Link to="/after-hours" className="btn-primary justify-center">
+                  <Sparkles className="h-4 w-4" /> Enter After Hours
+                </Link>
+                {profile ? (
+                  <Link to="/library" className="btn-ghost justify-center">
+                    <UserRound className="h-4 w-4" /> {profile.name}
+                  </Link>
+                ) : (
+                  <button onClick={openProfileDialog} className="btn-ghost justify-center">
+                    <UserRound className="h-4 w-4" /> Create profile / sign in
+                  </button>
+                )}
+              </div>
             </div>
           </motion.div>
         )}

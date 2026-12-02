@@ -1,8 +1,9 @@
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import Ambient from './Ambient'
 import Navbar from './Navbar'
 import Footer from './Footer'
+import TimeCockpit from './TimeCockpit'
 
 export default function Layout({ onExit }: { onExit: () => void }) {
   const { pathname } = useLocation()
@@ -15,9 +16,12 @@ export default function Layout({ onExit }: { onExit: () => void }) {
       <Ambient />
       <Navbar />
       <main className="pt-[74px]">
-        <Outlet context={{ onExit }} />
+        <Suspense fallback={<div className="flex min-h-[60vh] items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-2 border-white/15 border-t-neon" /></div>}>
+          <Outlet context={{ onExit }} />
+        </Suspense>
       </main>
       <Footer onExit={onExit} />
+      <TimeCockpit />
     </div>
   )
 }

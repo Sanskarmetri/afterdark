@@ -32,11 +32,12 @@ export default function AgeGate({ onConfirm }: Props) {
             <h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">
               Welcome to <span className="gradient-text">AFTERDARK.</span>
             </h1>
-            <p className="mt-4 font-serif text-xl italic text-white/70 sm:text-2xl">An adults-only playground.</p>
+            <p className="mt-4 font-serif text-xl italic text-white/70 sm:text-2xl">Party games. Slow-burn romance. After midnight.</p>
             <p className="mx-auto mt-6 max-w-md text-sm leading-relaxed text-white/55">
-              This site contains adult-oriented party games, language and themes. Entry is by self-declaration only —
-              no ID is collected or verified. By entering you confirm you are at least 18 years old and agree to play
-              responsibly, consensually and within your own boundaries.
+              This site contains adult-oriented party games, romantic storylines, language and themes. Fictional
+              characters are 21+. Entry is by self-declaration only — no ID is collected or verified. By entering you
+              confirm you are at least 18 and agree to play responsibly, consensually and within your own boundaries.
+              Romance is suggestive, never explicit.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
               <button className="btn-primary flex-1 sm:flex-none" onClick={onConfirm}>
@@ -47,7 +48,7 @@ export default function AgeGate({ onConfirm }: Props) {
               </button>
             </div>
             <div className="mt-7 flex items-center justify-center gap-2 text-xs text-white/40">
-              <ShieldCheck className="h-4 w-4 text-gold" /> No accounts. No data collection. Just games.
+              <ShieldCheck className="h-4 w-4 text-gold" /> Local profiles only. Your data stays in this browser.
             </div>
           </motion.div>
         ) : (

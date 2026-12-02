@@ -53,7 +53,7 @@ for (const [label, viewport] of [['desktop', { width: 1440, height: 900 }], ['mo
   const home = await page.evaluate(() => {
     const h1 = document.querySelector('h1')
     const nav = document.querySelector('header')
-    const cta = [...document.querySelectorAll('a')].find((a) => /Enter the Afterdark/i.test(a.textContent ?? ''))
+    const cta = [...document.querySelectorAll('a')].find((a) => /Enter After Hours/i.test(a.textContent ?? '') && a.getBoundingClientRect().height > 30)
     const imgs = [...document.images]
     return {
       heading: h1?.textContent?.replace(/\s+/g, ' ').trim(),

@@ -53,8 +53,97 @@ await check('homepage images load', async () => {
   if (broken.length) throw new Error(broken.join(', '))
   return `${await desktop.locator('img').count()} images`
 })
+await check('24-hour world cockpit', async () => {
+  await desktop.getByRole('button', { name: /Open time controls/i }).click()
+  await desktop.waitForTimeout(300)
+  const clock = await desktop.getByTestId('time-clock').innerText()
+  if (!/^\d{2}:\d{2}$/.test(clock.trim())) throw new Error(`bad clock ${clock}`)
+  const periods = ['morning', 'afternoon', 'evening', 'night']
+  for (const period of periods) {
+    await desktop.getByTestId(`time-mode-${period}`).click()
+    await desktop.waitForFunction((value) => document.documentElement.dataset.period === value, period)
+    const state = await desktop.evaluate(() => ({
+      root: document.documentElement.dataset.period,
+      ambient: document.querySelector('[data-testid="ambient-world"]')?.getAttribute('data-period'),
+      badge: document.querySelector('[data-testid="home-period"]')?.getAttribute('data-period'),
+    }))
+    if (state.root !== period || state.ambient !== period || state.badge !== period) {
+      throw new Error(`${period} did not reach root/ambient/badge: ${JSON.stringify(state)}`)
+    }
+  }
+  await desktop.getByTestId('time-mode-live').click()
+  await desktop.waitForTimeout(300)
+  const live = await desktop.evaluate(() => document.documentElement.dataset.period)
+  if (!periods.includes(live)) throw new Error(`invalid live period ${live}`)
+  return `clock ${clock.trim()}, four simulations, live ${live}`
+})
 
 const games = ['truth-or-dare', 'never-have-i-ever', 'would-you-rather', 'most-likely-to', 'spin-the-bottle', 'couple-challenges', 'challenge-generator', 'adult-quiz']
+const afterHoursRoutes = [
+  ['/after-hours', /The city/],
+  ['/after-hours/dating-simulator', /Four people|choose|route|Dating/i],
+  ['/after-hours/secret-desires', /Velvet|Secret/i],
+  ['/after-hours/fantasy-romance', /crown|realm|fantasy|choose/i],
+  ['/after-hours/virtual-companion', /Talk to/i],
+  ['/after-hours/midnight-stories', /Two nights|Midnight|stories/i],
+  ['/characters', /Meet the cast/i],
+  ['/characters/aurora', /Aurora/i],
+  ['/library', /nights|library|profile/i],
+]
+for (const [path, expected] of afterHoursRoutes) {
+  await check(`direct refresh ${path}`, async () => {
+    const res = await fetch(`${base}${path}`)
+    if (!res.ok) throw new Error(`${res.status}`)
+    const p = await newPage()
+    await enter(p)
+    await p.goto(`${base}${path}`, { waitUntil: 'networkidle' })
+    await p.waitForTimeout(500)
+    const title = await p.locator('main h1').first().innerText()
+    if (!expected.test(title)) throw new Error(`unexpected heading: ${title}`)
+    const overflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    if (overflow > 2) throw new Error(`overflow ${overflow}px`)
+    if (path === '/characters/aurora') {
+      await p.waitForSelector('canvas', { timeout: 20000 })
+      const stage = await p.evaluate(() => ({
+        period: document.querySelector('[data-testid="character-stage"]')?.getAttribute('data-period'),
+        outfit: document.querySelector('[data-testid="character-stage"]')?.getAttribute('data-outfit'),
+      }))
+      if (!['morning', 'afternoon', 'evening', 'night'].includes(stage.period ?? '')) throw new Error(`bad stage period ${stage.period}`)
+      if (!/^time-/.test(stage.outfit ?? '')) throw new Error(`stage outfit not time-aware: ${stage.outfit}`)
+    }
+    if (path === '/after-hours/virtual-companion') {
+      const period = await p.evaluate(() => document.querySelector('[data-testid="companion-period"]')?.getAttribute('data-period'))
+      if (!['morning', 'afternoon', 'evening', 'night'].includes(period ?? '')) throw new Error(`bad companion period ${period}`)
+    }
+    await p.close()
+    return title.replace(/\n/g, ' / ')
+  })
+}
+await check('dating simulator choice saves route memory', async () => {
+  const p = await newPage()
+  await enter(p)
+  await p.goto(`${base}/after-hours/dating-simulator?route=aurora`, { waitUntil: 'networkidle' })
+  await p.waitForTimeout(900)
+  await p.locator('main button.w-full:not([disabled])').first().click({ force: true })
+  await p.waitForTimeout(700)
+  const t = await p.locator('main').innerText()
+  if (!/Route memory/i.test(t)) throw new Error('choice history not shown')
+  await p.close()
+  return 'choice recorded'
+})
+await check('virtual companion replies', async () => {
+  const p = await newPage()
+  await enter(p)
+  await p.goto(`${base}/after-hours/virtual-companion?character=aurora`, { waitUntil: 'networkidle' })
+  await p.waitForSelector('canvas', { timeout: 20000 })
+  await p.locator('input[aria-label^="Message"]').fill('Tell me about your day')
+  await p.locator('input[aria-label^="Message"]').press('Enter')
+  await p.waitForTimeout(1200)
+  const t = await p.locator('main').innerText()
+  if (!/Tell me about your day/i.test(t)) throw new Error('message missing')
+  await p.close()
+  return 'local reply rendered'
+})
 for (const slug of games) {
   await check(`direct refresh /games/${slug}`, async () => {
     const res = await fetch(`${base}/games/${slug}`)
@@ -107,16 +196,23 @@ await check('game night hub', async () => {
 await check('mobile layout', async () => {
   const p = await newPage({ width: 390, height: 844 })
   await enter(p)
-  for (const path of ['/', '/games/truth-or-dare', '/games/spin-the-bottle', '/multiplayer']) {
+  for (const path of ['/', '/after-hours', '/characters', '/after-hours/virtual-companion', '/games/truth-or-dare', '/games/spin-the-bottle', '/multiplayer']) {
     await p.goto(`${base}${path}`, { waitUntil: 'networkidle' })
     const o = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     if (o > 2) throw new Error(`${path} overflow ${o}px`)
   }
   await p.goto(base, { waitUntil: 'networkidle' })
+  await p.getByRole('button', { name: /Open time controls/i }).click()
+  const box = await p.locator('[data-testid="time-cockpit"]').boundingBox()
+  if (!box || box.x < 0 || box.x + box.width > 390 + 1) throw new Error('time cockpit outside viewport')
+  await p.getByTestId('time-mode-night').click()
+  await p.waitForFunction(() => document.documentElement.dataset.period === 'night')
+  const clockOverflow = await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  if (clockOverflow > 2) throw new Error(`cockpit overflow ${clockOverflow}px`)
   await p.getByLabel('Open menu').click()
   await p.getByLabel('Close menu').waitFor()
   await p.close()
-  return 'no overflow, menu works'
+  return 'no overflow, time cockpit fits, menu works'
 })
 
 console.log(results.join('\n'))
